@@ -14,6 +14,10 @@ SnowLight 是一款為個人部落格與作品集打造的現代 WordPress 佈�
 
 [檢視預覽圖](docs/brand/site-preview.zh-TW.webp) · [宣傳封面](docs/brand/snowlight-cover.webp) · [全螢幕封面預覽](docs/brand/fullscreen-preview.zh-TW.webp) · [手機版全螢幕預覽](docs/brand/fullscreen-mobile.zh-TW.webp)
 
+> **1.4.1**
+>
+> 折疊膠囊改用與橫列一致的選單圖示。改善手機瀏覽器工具列伸縮時的閱讀進度跳動與頁尾標題誤切換。
+>
 > **1.4.0**
 
 在閱讀設定中選擇經典橫列、摺疊膠囊或分離浮島。文章頁會保留閱讀進度，瀏覽清單時向下捲動即可收合導覽列。升級後預設使用經典橫列，無須重新儲存設定。

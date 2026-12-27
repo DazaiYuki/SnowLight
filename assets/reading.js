@@ -454,7 +454,10 @@
   function update() {
     pending = false;
     // Ignore rubber-band overscroll at either end when detecting direction.
-    const y = Math.max(0, titleNode || track ? Math.min(window.scrollY, root.scrollHeight - root.clientHeight) : window.scrollY);
+    // In mobile WebKit the layout viewport can lag behind a toolbar resize.
+    const maxY = titleNode || track
+      ? Math.max(0, root.scrollHeight - (titleNode ? window.innerHeight : root.clientHeight)) : Infinity;
+    const y = Math.max(0, Math.min(window.scrollY, maxY));
     const raised = y > 12;
     if (header.classList.contains('sl-raised') !== raised) {
       header.classList.toggle('sl-raised', raised);
@@ -464,6 +467,8 @@
         header.querySelector('input[type=checkbox]:checked, details[open], [aria-expanded="true"]') ||
         document.activeElement?.matches('input:not([type=checkbox]), textarea, [contenteditable=true]');
       if (titleNode) {
+        // A taller viewport can clamp the document at its end without an upward gesture.
+        pivot = Math.min(pivot, maxY);
         // Compare with the last turning point, not the previous frame. Ignore small reversals.
         if (y <= 12) swapBrand(false);
         else if (!busy && (showingTitle ? pivot - y : y - pivot) >= 24) {
@@ -1224,12 +1229,21 @@
     let rangeStartY = 0;
     let rangeEndY = 0;
     let lastPct = -1;
+    const touchReader = matchMedia('(max-width: 959px) and (pointer: coarse)');
+    let rangeWidth = 0;
+    let viewH = 0;
 
     const measureReadingRange = () => {
       const rect = readingArticle.getBoundingClientRect();
       const top = rect.top + window.scrollY;
       const height = rect.height;
-      const viewH = window.innerHeight || 1;
+      // Keep a stable reading range while mobile browser bars slide. Rebase on
+      // width changes or large resizes, and always remeasure the content itself.
+      const h = window.innerHeight || 1;
+      if (!touchReader.matches || rangeWidth !== window.innerWidth || Math.abs(h - viewH) > viewH * 0.25) {
+        rangeWidth = window.innerWidth;
+        viewH = h;
+      }
       if (!Number.isFinite(height) || height <= Math.max(240, viewH * 0.65)) {
         rangeEndY = 0;
         return;

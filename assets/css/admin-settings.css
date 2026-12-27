@@ -583,7 +583,7 @@
 .sl-island-sample b{height:4px;width:32%}
 .sl-island-sample--capsule i{width:68%;height:22px}
 .sl-island-sample--capsule b,.sl-island-sample--split b{order:-1;margin-inline-start:9px}
-.sl-island-sample--capsule i:before{height:4px;width:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;border-radius:0;transform:rotate(45deg);background:none;box-shadow:none;margin-inline-start:auto;margin-inline-end:8px}
+.sl-island-sample--capsule i:before{margin-inline-start:auto;margin-inline-end:8px}
 .sl-island-sample--split i{background:none;box-shadow:none}
 .sl-island-sample--split b{box-shadow:0 0 0 10px #ffffffd9}
 .sl-island-sample--split i:before{margin-inline-start:auto;margin-inline-end:9px}

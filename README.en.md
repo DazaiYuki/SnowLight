@@ -14,6 +14,10 @@ Neon and Astra 6.3 assisted development; the author is responsible for design, t
 
 [View full-size preview](docs/brand/site-preview.en.webp) · [Promotional cover](docs/brand/snowlight-cover.webp) · [Full-screen cover preview](docs/brand/fullscreen-preview.en.webp) · [Mobile full-screen preview](docs/brand/fullscreen-mobile.webp)
 
+> **1.4.1**
+>
+> The folding capsule now uses the same menu icon as the classic bar. The reading progress and article title stay steadier as mobile browser controls expand or retract.
+>
 > **1.4.0**
 
 Choose Classic bar, Expandable pill or Split islands in the reading settings. Reading progress stays visible in posts. On lists, scrolling down hides the navigation. Existing sites keep the classic bar without having to save settings again.

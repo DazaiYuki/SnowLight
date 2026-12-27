@@ -189,38 +189,7 @@
     --sl-mobile-radius: 24px;
     --sl-mobile-width: clamp(18rem, 72vw, 22rem);
     --sl-mobile-drop: 0px;
-    & .site-nav-toggle {
-      width: auto;
-      gap: 7px;
-      padding-inline: 11px;
-      color: var(--sl-ref-accent-strong);
-    }
-    & .site-nav-toggle__label {
-      position: static;
-      order: -1;
-      width: auto;
-      max-width: min(6rem, 24vw);
-      height: auto;
-      margin: 0;
-      clip: auto;
-      clip-path: none;
-      text-overflow: ellipsis;
-      font-size: .875rem;
-      line-height: 1.35;
-      font-weight: 600;
-    }
-    & .sl-ref-burger {
-      width: 8px;
-      height: 8px;
-      border: solid currentColor;
-      border-width: 0 1.75px 1.75px 0;
-      box-sizing: border-box;
-      transform: translateY(-2px) rotate(45deg);
-    }
-    & .sl-ref-burger__bar { display: none; }
-    & .site-nav-checkbox:checked + .site-nav-toggle .sl-ref-burger {
-      transform: translateY(2px) rotate(225deg);
-    }
+    /* Use the shared 44px menu icon and checked-state close glyph. */
     &:is(:has(.site-nav-checkbox:checked), .sl-ref-nav-closing) .site-header__inner::before {
       border-radius: var(--sl-mobile-radius) var(--sl-mobile-radius) 0 0;
       border-bottom: 0;
@@ -246,9 +215,6 @@
       inset: 0 12px auto;
       border-top: 1px solid var(--sl-ref-divider);
       pointer-events: none;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      & .sl-ref-burger { transition: transform .28s ease; }
     }
   }
 

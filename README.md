@@ -14,6 +14,10 @@ SnowLight 是一款面向个人博客与作品集的现代 WordPress 主题，�
 
 [查看预览图](docs/brand/site-preview.webp) · [宣传封面](docs/brand/snowlight-cover.webp) · [全屏封面预览](docs/brand/fullscreen-preview.webp) · [全屏手机预览](docs/brand/fullscreen-mobile.webp)
 
+> **1.4.1**
+>
+> 折叠胶囊改用与横栏一致的菜单图标。改善手机浏览器工具栏伸缩时的阅读进度跳动和页底标题误切换。
+>
 > **1.4.0**
 
 在「外观 → 主题设置 → 阅读」中选择经典横栏、折叠胶囊或分离浮岛。文章页保留阅读进度，列表页下滑时收起导航。升级后默认使用经典横栏，无需重新保存设置。
