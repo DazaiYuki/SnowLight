@@ -1,7 +1,7 @@
 # Snowlight theme UI catalog.
 msgid ""
 msgstr ""
-"Project-Id-Version: Snowlight 1.3.8\n"
+"Project-Id-Version: Snowlight 1.4.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 00:00+0800\n"
 "PO-Revision-Date: 2026-12-22 00:00+0800\n"
@@ -3892,4 +3892,85 @@ msgid "无法确认各角色的设置，请在 Wordfence 中查看。"
 msgstr ""
 
 msgid "这里只显示 Wordfence 的站点设置，不代表具体账号已绑定或可用。"
+msgstr ""
+
+msgid "查找本页设置"
+msgstr ""
+
+msgid "没有匹配的设置，请换个关键词。"
+msgstr ""
+
+msgid "只搜索当前模式下可用的选项。"
+msgstr ""
+
+msgid "布局示意"
+msgstr ""
+
+msgid "外部图片仅在前台加载。"
+msgstr ""
+
+msgid "文章与目录"
+msgstr ""
+
+msgid "阅读量与统计"
+msgstr ""
+
+msgid "评论信息"
+msgstr ""
+
+msgid "菜单和头像"
+msgstr ""
+
+msgid "页脚"
+msgstr ""
+
+msgid "尚未保存"
+msgstr ""
+
+msgid "正在保存…"
+msgstr ""
+
+msgid "检查此项"
+msgstr ""
+
+msgid "沿用封面"
+msgstr ""
+
+msgid "当前布局不支持跟随，暂用纯色。切回电影感全幅图即可恢复。"
+msgstr ""
+
+msgid "选择图片或使用文章配图。切换来源会保留已保存的图片。"
+msgstr ""
+
+msgid "保存时只更新当前模式的选项。切回原模式仍可使用已保存的值。"
+msgstr ""
+
+msgid "选择分组"
+msgstr ""
+
+msgid "移动端阅读岛"
+msgstr ""
+
+msgid "经典横栏"
+msgstr ""
+
+msgid "折叠胶囊"
+msgstr ""
+
+msgid "分离浮岛"
+msgstr ""
+
+msgid "下滑时点标题回顶，上滑时点站点标识回首页。"
+msgstr ""
+
+msgid "下滑显示标题，上滑恢复站点标识。用右下角按钮回顶。"
+msgstr ""
+
+msgid "左侧保留站点标识，右侧展开菜单。"
+msgstr ""
+
+msgid "浏览列表时，下滑收起导航并显示进度条，上滑展开。阅读正文时，导航和阅读百分比保持可见。"
+msgstr ""
+
+msgid "文章列表滚动进度"
 msgstr ""

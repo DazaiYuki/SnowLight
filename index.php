@@ -139,7 +139,7 @@ if ( function_exists( 'snowlight_render_home_showcase' ) ) {
 
 		require get_template_directory() . '/inc/author-avatar.php';
 		?>
-		<div class="post-grid">
+		<div class="post-grid" data-sl-list-progress="<?php esc_attr_e( '文章列表滚动进度', 'snowlight' ); ?>">
 		<?php
 		$snowlight_card_index       = 0;
 		$snowlight_skipped_featured = false;

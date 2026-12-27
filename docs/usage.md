@@ -1,6 +1,6 @@
 # SnowLight（YukiRa / ユキラ）使用与升级说明
 
-SnowLight 1.3.8 是一款面向个人博客与作品集的现代经典 WordPress 主题，注重性能优先与持续维护的安全性。主题可从公开仓库下载并安装，不代表已通过 WordPress.org 官方主题目录审核。早期 RC40 已在 WordPress 7.2 + PHP 8.4.29 上实际运行官方 Theme Check（20260901）；该次检查提示目录提交要求的 screenshot.png、readme.txt 及其他建议和警告，不是无警告通过。发布版已补入 screenshot.png；目录提交专用的 readme.txt 未添加，安装与设置说明见本文档与 [README.md](../README.md)。
+SnowLight 1.4.0 是一款面向个人博客与作品集的现代经典 WordPress 主题，注重性能优先与持续维护的安全性。主题可从公开仓库下载并安装，不代表已通过 WordPress.org 官方主题目录审核。早期 RC40 已在 WordPress 7.2 + PHP 8.4.29 上实际运行官方 Theme Check（20260901）；该次检查提示目录提交要求的 screenshot.png、readme.txt 及其他建议和警告，不是无警告通过。发布版已补入 screenshot.png；目录提交专用的 readme.txt 未添加，安装与设置说明见本文档与 [README.md](../README.md)。
 
 ## 运行环境与已测边界
 - 主题声明：`Requires at least: 6.0`，`Tested up to: 7.2`，`Requires PHP: 8.3`。推荐使用最新补丁版的 PHP 8.4 或 8.5。
@@ -65,6 +65,9 @@ WordPress 保留原有文章、评论、页面、用户及菜单数据；主题�
 - 「站点壁纸」：可选本地 JPEG/PNG/WebP/AVIF 图片，调节显色强度；默认无壁纸。
 - 「页脚设置」：可填写纯文本页脚备注。
 - 「分页设置」：默认为数字分页，可切换为「更早的文章」。
+- 「阅读」中的「移动端阅读岛」提供三款布局。升级后保留经典横栏。正文下滑时点标题回到顶部，上滑切换到站点标识，点击返回首页。折叠胶囊也按方向切换标题和站点标识，分离浮岛一直显示站点标识。后两款保留右下角的回顶按钮。
+- 浏览正文时，阅读岛常驻，百分比从 1% 显示至 100%。菜单或账户面板展开时暂时隐藏百分比，关闭后恢复。在文章列表向下滚动时，细线表示已加载列表的进度，追加文章会重新计算。
+- 本站备份包含阅读岛选项。恢复旧版备份或应用 v1 外观分享码时，保留本站已选的样式。
 - 「阅读」：自动生成文章目录（TOC）默认开启；关闭后不再显示目录界面，但前端脚本仍会保留自动生成的标题锚点。
 - 「评论」：头像、浏览器类别、系统类别默认显示，可分别关闭；设备信息仅基于现有评论 User-Agent 做粗粒度识别，不显示版本号；评论展示不额外收集信息，也不展示 IP 或地理位置。评论框使用 WordPress 原生扩展接口，兼容独立评论插件。
 - 阅读量：外观 → SnowLight → 阅读，分别控制显示和访问统计，来源可选站内去重、Google Analytics 4 或两者。统计默认关闭。启用后仅对公开、无密码文章，默认打开可见文章即发出一次同源请求；也可打开「阅读停留时间限制」，累计可见约 12 秒后再计数。两种模式均保留去重：每浏览器、每文章、每 UTC 日最多记录一次。累计阅读量统一保存在 WordPress 文章自定义字段 `views` 中；已存在的累计值不会清零，升级时待合并的本地计数通过事务写入，重复执行不会重复累计。遇到非法、重复或溢出的数据不会覆盖原值，后台提示完成处理后再切换主题。统计近似阅读次数，并非独立用户。随机标识每日轮换，服务器仅保留短期按文章与日期派生的散列；短时网络散列用于限流，不保存原始 IP。需要正常运行 WP-Cron（或服务器定时调用 wp-cron.php）清理过期去重记录和 WordPress 临时限流数据。停用主题会清除临时去重标记，但禁用统计或切换主题都不会清除累计值。CDN / 反向代理部署时，请由服务器正确解析可信代理转发的访客地址，否则共享地址可能触发限流；主题不会自行信任客户端传入的转发头。页面缓存可能让显示值延迟更新，但计数请求不缓存。 Google Analytics 4 仅在选择对应来源、启用统计并设置 G- 开头的衡量 ID 后可用；访客必须在页脚主动选择允许才会从 Google 加载脚本，之后可在同处撤回；已打开的同源标签页同步撤回，恢复到原页面时也会复查授权。浏览器的 DNT/GPC 会阻止加载。搜索、密码保护、非公开内容和编辑者预览不会加载。Google 统计另见其后台，不回填公开阅读量，也不受站内停留开关影响。只选 GA4 时，既有站内累计数仍保留但不再增加；Google 的 Views 可能包含重复浏览，不能替代站内去重计数。Google 可能使用 Cookie；站长仍需披露实际隐私安排，避免同时由其他插件注入同一 Google 标签。外部统计无需服务器保存 API 密钥。 配置说明参见 [Google tag 文档](https://developers.google.com/tag-platform/gtagjs/configure)；如希望在公开页面展示 Google 报表数据，需要另外配置具备读取权限的 [GA Data API](https://developers.google.com/analytics/devguides/reporting/data/v1)，并使用服务器端缓存，主题此处不冒充这些数据。
@@ -92,8 +95,8 @@ WordPress 保留原有文章、评论、页面、用户及菜单数据；主题�
 - 实测边界：官方 WP 7.2 的 `zh_CN`、`zh_TW`、`ja` 核心语言包已验证；当前精确 WP 7.2 版本无可用官方 `zh_HK` 核心语言包，选择 `zh_HK` 时仅主题界面生效，WordPress 核心文本可能回退为其他语言。
 
 ## 性能与兼容性
-CSS 保留可维护的源文件，并随包提供预构建的压缩版本；开发时启用 SCRIPT_DEBUG 或移除压缩文件即可回退。修改 CSS 后在具备 PostCSS 8.4.49 的开发环境运行 node tools/build-css.cjs 更新产物，并运行 node tools/build-css.cjs --check 检查源文件与构建产物精确一致。首页文章列表、分类、标签、日期、作者归档及搜索结果使用去除原生评论区及明确只用于单篇文章或页面的规则的轻量版本；需要在列表中显示原生评论区或单篇内容的插件可通过 snowlight_use_listing_styles 过滤器返回 false。
-主题自带的前端脚本（`assets/reading.js`、`assets/load-more.js`、`assets/comment-threads.js`、`assets/js/hero-carousel.js`）同样保留可维护源文件并提供离线压缩版本，启用 SCRIPT_DEBUG 或产物缺失/过期时自动回退源文件；修改脚本后在具备 Terser 5.38.0 的开发环境运行 node tools/build-js.cjs 更新产物，并运行 node tools/build-js.cjs --check 校验一致性。
+CSS 保留可维护的源文件，并随包提供预构建的压缩版本；开发时启用 SCRIPT_DEBUG 或移除压缩文件即可回退。修改 CSS 后在具备 PostCSS 8.5.35 的开发环境运行 node tools/build-css.cjs 更新产物，并运行 node tools/build-css.cjs --check 检查源文件与构建产物精确一致。首页文章列表、分类、标签、日期、作者归档及搜索结果使用去除原生评论区及明确只用于单篇文章或页面的规则的轻量版本；需要在列表中显示原生评论区或单篇内容的插件可通过 snowlight_use_listing_styles 过滤器返回 false。
+主题自带的前端脚本（`assets/reading.js`、`assets/load-more.js`、`assets/comment-threads.js`、`assets/js/hero-carousel.js`）同样保留可维护源文件并提供离线压缩版本，启用 SCRIPT_DEBUG 或产物缺失/过期时自动回退源文件；修改脚本后在具备 Terser 5.51.4 的开发环境运行 node tools/build-js.cjs 更新产物，并运行 node tools/build-js.cjs --check 校验一致性。
 主题不依赖静态页面缓存插件才能正常运行；已有无页面缓存的独立样例测试。实际速度仍取决于服务器、图片、网络和插件，不承诺 PageSpeed 固定分数。
 
 标准单篇文章与标准非首页页面另外使用精简的 `reading.singular.min.css`，只移除明确属于文章列表的规则。自定义页面模板、子主题或插件覆盖的模板、自定义器预览以及构建产物缺失时均回退到原完整样式；插件若在标准文章里插入列表，可通过 `snowlight_use_singular_styles` 过滤器返回 false。桌面导航的原生搜索披露在 JS 尚未加载或禁用时仍可访问，不需要重复渲染搜索表单；移动端继续使用菜单内的原生搜索。

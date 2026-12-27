@@ -86,6 +86,10 @@ function snowlight_backup_media( $ids ) {
 /** Validate inactive controls too. Null denotes a setting that was never explicitly saved. */
 function snowlight_backup_validate_fields( $values, &$ids ) {
     $fields = snowlight_backup_fields();
+    // Snapshots through 1.3.8 have no mobile layout. Keep the local choice when absent.
+    if ( is_array( $values ) && ! array_key_exists( 'snowlight_mobile_island', $values ) ) {
+        unset( $fields['snowlight_mobile_island'] );
+    }
     // A complete 1.3.1 snapshot predates this group. Retain current login settings on restore.
     if ( is_array( $values ) && ! array_key_exists( 'snowlight_login_design', $values ) ) {
         $fields = array_diff_key( $fields, snowlight_admin_fields( 'login' ) );

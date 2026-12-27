@@ -4,8 +4,9 @@
  *
  * @package Snowlight
  */
+$snowlight_mobile_style = snowlight_mobile_island();
 ?><!doctype html>
-<html <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?><?php if ( 'original' !== $snowlight_mobile_style ) : ?> data-sl-island="<?php echo esc_attr( $snowlight_mobile_style ); ?>"<?php endif; ?>>
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">

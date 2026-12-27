@@ -387,6 +387,57 @@ function snowlight_enqueue_assets() {
 add_action( 'wp_enqueue_scripts', 'snowlight_enqueue_assets' );
 
 /**
+ * A menu may reuse the front URL for several custom dropdown headings.
+ * Core marks every copy as the current page. Keep an unambiguous home link
+ * (including a single dropdown), real pages, and all descendant indicators.
+ * Scope this to the primary menu and leave the shared menu objects intact.
+ */
+function snowlight_primary_menu_current_items( $items, $args ) {
+	if ( 'primary' !== ( $args->theme_location ?? '' ) ) {
+		return $items;
+	}
+
+	$front      = is_front_page();
+	$home_path  = $front ? untrailingslashit( wp_make_link_relative( home_url( '/' ) ) ) : '';
+	$home_count = 0;
+	$groups     = array();
+	$headings   = array();
+	foreach ( $items as $key => $item ) {
+		if ( ! empty( $item->menu_item_parent ) ) {
+			continue;
+		}
+		$classes = (array) $item->classes;
+		if ( empty( $item->current ) && ! array_intersect( array( 'current-menu-item', 'current_page_item' ), $classes ) ) {
+			continue;
+		}
+		$group = 'custom' === $item->type && in_array( 'menu-item-has-children', $classes, true );
+		$url   = trim( (string) $item->url );
+		if ( $group && ( '' === $url || '#' === $url ) ) {
+			$headings[] = $key;
+		} elseif (
+			$front && ! preg_match( '/#.+/', $url ) &&
+			( in_array( 'menu-item-home', $classes, true ) || ( str_starts_with( $url, '/' ) && untrailingslashit( $url ) === $home_path ) )
+		) {
+			++$home_count;
+			if ( $group ) {
+				$groups[] = $key;
+			}
+		}
+	}
+	if ( $home_count > 1 ) {
+		$headings = array_merge( $headings, $groups );
+	}
+	foreach ( $headings as $key ) {
+		$item          = clone $items[ $key ];
+		$item->classes = array_values( array_diff( (array) $item->classes, array( 'current-menu-item', 'current_page_item' ) ) );
+		$item->current = false; // Walker_Nav_Menu derives aria-current from this flag.
+		$items[ $key ] = $item;
+	}
+	return $items;
+}
+add_filter( 'wp_nav_menu_objects', 'snowlight_primary_menu_current_items', 10, 2 );
+
+/**
  * Fallback callback for the primary navigation menu using published pages.
  *
  * @param array $args Arguments passed by wp_nav_menu().
@@ -905,6 +956,14 @@ function snowlight_interaction_assets() {
 }
 add_action( 'wp_enqueue_scripts', 'snowlight_interaction_assets', 20 );
 
+function snowlight_sanitize_mobile_island( $value ) {
+	return in_array( $value, array( 'original', 'capsule', 'split' ), true ) ? $value : 'original';
+}
+
+function snowlight_mobile_island() {
+	return snowlight_sanitize_mobile_island( get_theme_mod( 'snowlight_mobile_island', 'original' ) );
+}
+
 /**
  * Only enqueue route-specific enhancements when their server-rendered markup is active.
  */
@@ -912,6 +971,9 @@ function snowlight_route_assets() {
 	$parent_version = (string) wp_get_theme( get_template() )->get( 'Version' );
 	if ( wp_style_is( 'snowlight-reading', 'enqueued' ) ) {
 		snowlight_enqueue_optimized_style( 'snowlight-home-nav', 'assets/css/home-nav.css', array( 'snowlight-reading' ), $parent_version );
+		if ( 'original' !== snowlight_mobile_island() ) {
+			snowlight_enqueue_optimized_style( 'snowlight-mobile-islands', 'assets/css/mobile-islands.css', array( 'snowlight-home-nav' ), $parent_version );
+		}
 	}
 
 	global $wp_query;

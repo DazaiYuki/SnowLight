@@ -33,6 +33,8 @@ RUNTIME = TOP | {
     'assets/css/palettes.css',
     'assets/css/home-nav.css',
     'assets/css/home-nav.min.css',
+    'assets/css/mobile-islands.css',
+    'assets/css/mobile-islands.min.css',
     'assets/css/image-viewer.css',
     'assets/css/comment-captcha.css',
     'assets/css/comment-captcha.min.css',

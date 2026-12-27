@@ -51,7 +51,7 @@ function snowlight_admin_gallery_fields( $scope, $allow_gallery = true ) {
     $gallery_desc    = __( '从媒体库多选，最多60张（支持 JPEG、PNG、WebP、AVIF、GIF）。横图和竖图会智能匹配设备。', 'snowlight' );
     if ( 'hero' === $scope ) {
         $source_label = __( '图片来源', 'snowlight' );
-        $source_desc  = __( '选好图片后，两种模式都会优先使用这张图和站点文字。', 'snowlight' );
+        $source_desc  = __( '选择图片或使用文章配图。切换来源会保留已保存的图片。', 'snowlight' );
     } elseif ( 'wallpaper' === $scope ) {
         $source_label     = __( '全站背景图源', 'snowlight' );
         $source_desc      = __( '选择独立背景，或沿用首页的电影感封面。', 'snowlight' );
@@ -358,6 +358,11 @@ function snowlight_admin_fields( $tab ) {
                 'snowlight_reader_provider' => $f( __( '统计来源', 'snowlight' ), 'select', 'local', 'snowlight_sanitize_reader_provider', __( '前台仅显示站内累计阅读量，不累计 Google Analytics 报表数据。', 'snowlight' ), array( 'local'=>__( '站内去重', 'snowlight' ), 'ga4'=>'Google Analytics 4', 'both'=>__( '站内去重 + Google Analytics 4', 'snowlight' ) ) ),
                 'snowlight_ga4_id' => $f( __( 'Google Analytics 4 衡量 ID', 'snowlight' ), 'text', '', 'snowlight_sanitize_ga4_id', __( '填写 G- 开头的衡量 ID。仅访客在页脚同意后加载 Google 统计；不读取 Google 报表到公开阅读量。', 'snowlight' ) ),
                 'snowlight_reader_dwell' => $f( __( '阅读停留时间限制', 'snowlight' ), 'check', false, 'snowlight_hero_sanitize_checkbox', __( '仅作用于站内去重。开启后需累计可见约12秒；默认关闭，打开可见文章即计数。两种方式均每日去重。', 'snowlight' ) ),
+                'snowlight_mobile_island' => $f(
+                    __( '移动端阅读岛', 'snowlight' ), 'select', 'original', 'snowlight_sanitize_mobile_island',
+                    __( '浏览列表时，下滑收起导航并显示进度条，上滑展开。阅读正文时，导航和阅读百分比保持可见。', 'snowlight' ),
+                    array( 'original' => __( '经典横栏', 'snowlight' ), 'capsule' => __( '折叠胶囊', 'snowlight' ), 'split' => __( '分离浮岛', 'snowlight' ) )
+                ),
                 'snowlight_article_auto_toc' => $f( __( '自动生成文章目录', 'snowlight' ), 'check', true, 'snowlight_sanitize_article_auto_toc', __( '文章包含至少 4 个可用标题时显示目录。', 'snowlight' ) ),
                 'snowlight_toc_side' => $f( __( '宽屏目录位置', 'snowlight' ), 'select', 'right', 'snowlight_sanitize_toc_side', __( '仅在正文两侧有足够空间时生效。', 'snowlight' ), array( 'right' => __( '正文右侧', 'snowlight' ), 'left' => __( '正文左侧', 'snowlight' ) ) ),
                 'snowlight_post_author_box' => $f( __( '文末作者信息', 'snowlight' ), 'check', true, 'snowlight_hero_sanitize_checkbox', __( '在评论和相邻文章之前显示作者的公开资料。', 'snowlight' ) ),
@@ -777,7 +782,14 @@ add_action('admin_enqueue_scripts',static function($hook) {
     wp_enqueue_style('snowlight-settings-admin',get_template_directory_uri().'/'.$css,array(),snowlight_asset_version(get_template_directory().'/'.$css,'1.0'));
     if (in_array($tab,array('identity','home','login'),true) && current_user_can('upload_files')) wp_enqueue_media();
     wp_enqueue_script('snowlight-settings-admin',get_template_directory_uri().'/'.$js,array(),snowlight_asset_version(get_template_directory().'/'.$js,'1.0'),true);
-    wp_localize_script('snowlight-settings-admin','snowlightAdminI18n',array('rules'=>snowlight_admin_field_rules($tab),'choose'=>__('选择图片','snowlight'),'select'=>__('使用此图片','snowlight'),'empty'=>__('未选择图片','snowlight'),'galleryChoose'=>__('多选媒体库图片','snowlight'),'galleryCount'=>__('已选择 %d 张','snowlight'),'galleryLimit'=>__('最多选择 60 张图片。','snowlight'),'iconInvalid'=>__('站点图标需为至少 512×512 的正方形图片。','snowlight')));
+    wp_localize_script('snowlight-settings-admin','snowlightAdminI18n',array(
+        'rules'=>snowlight_admin_field_rules($tab),
+        'noResults'=>__( '没有匹配的设置，请换个关键词。', 'snowlight' ),
+        'dirty'=>__( '尚未保存', 'snowlight' ),
+        'saving'=>__( '正在保存…', 'snowlight' ),
+        'inspect'=>__( '检查此项', 'snowlight' ),
+        'follow'=>__( '沿用封面', 'snowlight' ),
+        'choose'=>__('选择图片','snowlight'),'select'=>__('使用此图片','snowlight'),'empty'=>__('未选择图片','snowlight'),'galleryChoose'=>__('多选媒体库图片','snowlight'),'galleryCount'=>__('已选择 %d 张','snowlight'),'galleryLimit'=>__('最多选择 60 张图片。','snowlight'),'iconInvalid'=>__('站点图标需为至少 512×512 的正方形图片。','snowlight')));
     if ( 'backup' === $tab ) {
         foreach ( array( 'css', 'js' ) as $ext ) {
             $asset = 'assets/' . $ext . '/admin-backup.' . $ext;
@@ -817,7 +829,36 @@ function snowlight_admin_render_field( $key, $spec, $is_invalid = false ) {
     $v=snowlight_admin_get_value($key,$spec);
     $id='sl-setting-'.$key;$name='sl_settings['.$key.']';
     $context = snowlight_admin_field_context_label( $spec );
-    echo '<div class="sl-admin-field'.($is_invalid?' sl-admin-field--invalid':'').'" data-sl-setting="'.esc_attr($key).'"><div class="sl-admin-field-copy">';
+    if ( 'snowlight_mobile_island' === $key ) {
+        $details = array(
+            'original' => __( '下滑时点标题回顶，上滑时点站点标识回首页。', 'snowlight' ),
+            'capsule'  => __( '下滑显示标题，上滑恢复站点标识。用右下角按钮回顶。', 'snowlight' ),
+            'split'    => __( '左侧保留站点标识，右侧展开菜单。', 'snowlight' ),
+        );
+        $v = snowlight_sanitize_mobile_island( $v );
+        ?>
+        <div data-sl-label="<?php echo esc_attr( $context ); ?>" data-sl-setting="<?php echo esc_attr( $key ); ?>" class="sl-admin-field sl-island-picker<?php if ( $is_invalid ) echo ' sl-admin-field--invalid'; ?>">
+            <fieldset aria-describedby="<?php echo esc_attr( $id . '-help' ); ?>">
+                <legend><?php echo esc_html( $spec['label'] ); ?></legend>
+                <p id="<?php echo esc_attr( $id . '-help' ); ?>"><?php echo esc_html( $spec['description'] ); ?></p>
+                <div class="sl-island-choices">
+                    <?php foreach ( $spec['choices'] as $value => $title ) : ?>
+                        <label>
+                            <input type="radio" id="<?php echo esc_attr( $id . ( 'original' === $value ? '' : '-' . $value ) ); ?>"
+                                name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>"
+                                <?php checked( $v, $value ); ?> <?php if ( $is_invalid ) echo 'aria-invalid="true"'; ?>>
+                            <span aria-hidden="true" class="sl-island-sample sl-island-sample--<?php echo esc_attr( $value ); ?>"><i><b></b></i></span>
+                            <strong><?php echo esc_html( $title ); ?></strong>
+                            <small><?php echo esc_html( $details[ $value ] ); ?></small>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+        </div>
+        <?php
+        return;
+    }
+    echo '<div data-sl-label="' . esc_attr( $context ) . '" class="sl-admin-field'.($is_invalid?' sl-admin-field--invalid':'').'" data-sl-setting="'.esc_attr($key).'"><div class="sl-admin-field-copy">';
     if (in_array($spec['type'],array('media','gallery'),true)) echo '<span class="sl-admin-label" id="'.esc_attr($id.'-label').'">'.esc_html($spec['label']).'</span>';
     else echo '<label for="'.esc_attr('richtext'===$spec['type']?'sl_footer_content':$id).'">'.esc_html($spec['label']).'</label>';
     if ($spec['description']) echo '<p id="'.esc_attr($id.'-help').'">'.esc_html($spec['description']).'</p>';
@@ -956,12 +997,6 @@ function snowlight_admin_migration_check() {
 function snowlight_admin_render_home_fields( $fields, $invalid_keys ) {
     $hero_style       = snowlight_hero_get_style();
     $hero_show_text   = snowlight_hero_show_text();
-    $wallpaper_follow = snowlight_wallpaper_is_follow_mode_selected();
-
-    echo '<section class="sl-admin-group" data-sl-home-group="mode"><h3 class="sl-admin-group-title">' . esc_html__( '封面模式', 'snowlight' ) . '</h3>';
-    snowlight_admin_render_field( 'snowlight_hero_display', $fields['snowlight_hero_display'], in_array( 'snowlight_hero_display', $invalid_keys, true ) );
-    echo '</section>';
-
     echo '<section class="sl-admin-group" data-sl-home-group="layout"><h3 class="sl-admin-group-title">' . esc_html__( '封面布局', 'snowlight' ) . '</h3>';
     snowlight_admin_render_field( 'snowlight_hero_style', $fields['snowlight_hero_style'], in_array( 'snowlight_hero_style', $invalid_keys, true ) );
     snowlight_admin_render_field( 'snowlight_hero_editorial_background', $fields['snowlight_hero_editorial_background'], in_array( 'snowlight_hero_editorial_background', $invalid_keys, true ) );
@@ -1009,9 +1044,11 @@ function snowlight_admin_render_home_fields( $fields, $invalid_keys ) {
     echo '</details>';
     echo '</section>';
 
-    snowlight_admin_render_background( $fields, $invalid_keys );
     echo '<section class="sl-admin-group" data-sl-home-group="copy"><h3 class="sl-admin-group-title">' . esc_html__( '封面文字和按钮', 'snowlight' ) . '</h3>';
     snowlight_admin_render_field( 'snowlight_hero_show_text', $fields['snowlight_hero_show_text'], in_array( 'snowlight_hero_show_text', $invalid_keys, true ) );
+    echo '<div data-sl-home-group="mode">';
+    snowlight_admin_render_field( 'snowlight_hero_display', $fields['snowlight_hero_display'], in_array( 'snowlight_hero_display', $invalid_keys, true ) );
+    echo '</div>';
     echo '<p data-sl-auto-copy-note hidden>' . esc_html__( '自动精选文章使用文章摘要和原文链接。想自己填写副标题和按钮，请选择「站点封面」或指定图片。', 'snowlight' ) . '</p>';
     $show_slide_copy_note = ( 'slideshow' === $hero_style && $hero_show_text );
     echo '<div class="sl-admin-sync-note" data-sl-home-slideshow-copy-note' . ( $show_slide_copy_note ? '' : ' hidden' ) . '><p>' . esc_html__( '在「封面图片」中展开每张幻灯片，即可编辑文字和链接。', 'snowlight' ) . '</p></div>';
@@ -1036,8 +1073,8 @@ function snowlight_admin_render_background( $fields, $invalid_keys ) {
         snowlight_admin_render_field( $key, $spec, in_array( $key, $invalid_keys, true ) );
         if ( 'snowlight_wallpaper_source' === $key ) {
                     $wp_sync_active = __( '全屏占满首屏，半屏约占六成。全站沿用封面图片和图库切换方式。', 'snowlight' );
-                    $wp_sync_slideshow = __( '仅电影感全幅图支持跟随。当前使用纯色背景，原设置已保留。', 'snowlight' );
-                    $wp_sync_other = __( '仅电影感全幅图支持跟随。当前使用纯色背景，原设置已保留。', 'snowlight' );
+                    $wp_sync_slideshow = __( '当前布局不支持跟随，暂用纯色。切回电影感全幅图即可恢复。', 'snowlight' );
+                    $wp_sync_other = __( '当前布局不支持跟随，暂用纯色。切回电影感全幅图即可恢复。', 'snowlight' );
                     $wp_sync_msg = 'cinematic' === $hero_style ? $wp_sync_active : ( 'slideshow' === $hero_style ? $wp_sync_slideshow : $wp_sync_other );
                     $wp_sync_warn = 'cinematic' !== $hero_style;
                     echo '<div class="sl-admin-sync-note'.($wp_sync_warn?' sl-admin-sync-note--warn':'').'" data-sl-wallpaper-sync-note data-hero-style="'.esc_attr($hero_style).'" data-msg-active="'.esc_attr($wp_sync_active).'" data-msg-slideshow="'.esc_attr($wp_sync_slideshow).'" data-msg-other="'.esc_attr($wp_sync_other).'" role="'.($wp_sync_warn?'alert':'status').'"'.($wallpaper_follow?'':' hidden').'><p data-sl-sync-text>'.esc_html($wp_sync_msg).'</p><p><a href="#sl-cover">'.esc_html__('封面布局','snowlight').'</a></p></div>';
@@ -1058,14 +1095,33 @@ function snowlight_admin_render_home_page( $invalid_keys ) {
     foreach ( $links as $id => $label ) {
         echo '<a href="#sl-' . esc_attr( $id ) . '">' . esc_html( $label ) . '</a>';
     }
-    echo '</nav><button type="submit" class="button button-primary">' . esc_html__( '保存更改', 'snowlight' ) . '</button></div>';
-    echo '<div id="sl-cover" class="sl-jump" tabindex="-1">';
+    echo '</nav><label class="sl-jump-choice" hidden><span class="screen-reader-text">' . esc_html__( '选择分组', 'snowlight' ) . '</span><select><option value="">' . esc_html__( '选择分组', 'snowlight' ) . '</option>';
+    foreach ( $links as $id => $label ) echo '<option value="sl-' . esc_attr( $id ) . '">' . esc_html( $label ) . '</option>';
+    echo '</select></label><button type="submit" class="button button-primary">' . esc_html__( '保存更改', 'snowlight' ) . '</button></div>';
+    ?>
+    <div id="sl-cover" class="sl-jump" tabindex="-1">
+        <div class="sl-layout" data-sl-layout hidden>
+            <div class="sl-layout-scene" aria-hidden="true">
+                <div class="sl-layout-photo"></div>
+                <span></span><i></i><i></i>
+            </div>
+            <div>
+                <strong><?php esc_html_e( '布局示意', 'snowlight' ); ?></strong>
+                <p data-sl-layout-summary aria-live="polite" aria-atomic="true"></p>
+                <small data-sl-layout-external hidden><?php esc_html_e( '外部图片仅在前台加载。', 'snowlight' ); ?></small>
+            </div>
+        </div>
+    <?php
     snowlight_admin_render_home_fields( snowlight_admin_fields( 'home' ), $invalid_keys );
-    echo '</div><section class="sl-page-part sl-jump" id="sl-showcase" tabindex="-1"><h3>' . esc_html( $links['showcase'] ) . '</h3>';
+    echo '</div>';
+    snowlight_admin_render_background( snowlight_admin_fields( 'appearance' ), $invalid_keys );
+    echo '<section class="sl-page-part sl-jump" id="sl-showcase" tabindex="-1"><h3>' . esc_html( $links['showcase'] ) . '</h3>';
     snowlight_showcase_admin_render();
     echo '</section><section class="sl-page-part sl-jump" id="sl-appearance" tabindex="-1"><h3>' . esc_html( $links['appearance'] ) . '</h3>';
     foreach ( snowlight_admin_fields( 'appearance' ) as $key => $spec ) {
         if ( 0 === strpos( $key, 'snowlight_wallpaper_' ) ) continue;
+        if ( 'snowlight_hide_guest_login' === $key ) echo '<h4 class="sl-admin-group-title">' . esc_html__( '菜单和头像', 'snowlight' ) . '</h4>';
+        if ( 'snowlight_footer_logo_id' === $key ) echo '<h4 class="sl-admin-group-title">' . esc_html__( '页脚', 'snowlight' ) . '</h4>';
         if ( 'snowlight_registered_avatar_source' === $key ) {
             if ( ! get_option( 'show_avatars' ) ) {
                 echo '<p class="description">' . esc_html__( 'WordPress 已关闭头像显示。', 'snowlight' );
@@ -1107,6 +1163,29 @@ function snowlight_admin_render_home_page( $invalid_keys ) {
     <?php
 }
 
+/** Group at render time only. The settings schema stays in its original order. */
+function snowlight_admin_section_titles( $tab ) {
+    switch ( $tab ) {
+        case 'reading':
+            return array(
+                'snowlight_mobile_island'    => __( '文章与目录', 'snowlight' ),
+                'snowlight_reader_display'   => __( '阅读量与统计', 'snowlight' ),
+            );
+        case 'comments':
+            return array(
+                'snowlight_comment_show_avatar' => __( '评论信息', 'snowlight' ),
+                'snowlight_captcha_mode'        => __( '评论验证', 'snowlight' ),
+            );
+        case 'login':
+            return array(
+                'snowlight_login_design'       => __( '登录页外观', 'snowlight' ),
+                'snowlight_passkeys'           => __( '通行密钥', 'snowlight' ),
+                'snowlight_login_captcha_mode' => __( '登录人机验证', 'snowlight' ),
+            );
+    }
+    return array();
+}
+
 function snowlight_admin_render() {
     if (!current_user_can('edit_theme_options')) wp_die(esc_html__('You do not have permission to edit theme options.'));
     $tab=snowlight_admin_tab(isset($_GET['tab'])?wp_unslash($_GET['tab']):'overview');$tabs=snowlight_admin_tabs();$theme=wp_get_theme();
@@ -1135,20 +1214,36 @@ function snowlight_admin_render() {
     echo '<div class="wrap sl-admin"><header class="sl-admin-hero"><div><p class="sl-admin-kicker">SNOWLIGHT · WORDPRESS</p><h1>'.esc_html__('主题设置','snowlight').'</h1><p>'.esc_html__('把站点外观和阅读体验集中在这里。更改与 WordPress 原生自定义器自动同步。','snowlight').'</p></div><div class="sl-admin-version">'.esc_html($theme->get('Version')).'</div></header>';
     if(isset($notices[$notice])) {
         $warn=in_array($notice,array('partial','confirm','invalid','stale','write_error','turnstile','login_check'),true);
-        echo '<div class="notice '.($warn?'notice-warning':'notice-success').' inline" role="'.($warn?'alert':'status').'"><p>'.esc_html($notices[$notice]).'</p>';
+        echo '<div class="notice '.($warn?'notice-warning':'notice-success').' inline sl-save-result" tabindex="-1" role="'.($warn?'alert':'status').'"><p>'.esc_html($notices[$notice]).'</p>';
         if(!empty($invalid_labels))echo '<p><strong>'.esc_html(sprintf(__('无效设置项：%s','snowlight'),implode(__('、','snowlight'),$invalid_labels))).'</strong></p>';
+        foreach ( $invalid_keys as $key ) echo '<span data-sl-error="' . esc_attr( $key ) . '"></span>';
         echo '</div>';
     }
     echo '<div class="sl-admin-shell"><nav class="sl-admin-nav" aria-label="'.esc_attr__('主题设置','snowlight').'">';
     foreach($tabs as $k=>$details)echo '<a href="'.esc_url(snowlight_admin_page_url($k)).'"'.($k===$tab?' aria-current="page"':'').'><span class="dashicons '.esc_attr($details[1]).'" aria-hidden="true"></span>'.esc_html($details[0]).'</a>';
     echo '</nav><div class="sl-admin-content"><h2>'.esc_html($tabs[$tab][0]).'</h2>';
+    if ( in_array( $tab, array( 'home', 'reading', 'login', 'comments', 'identity', 'performance' ), true ) ) {
+        ?>
+        <div class="sl-find" hidden>
+            <label>
+                <span class="dashicons dashicons-search" aria-hidden="true"></span>
+                <input type="search" autocomplete="off" aria-controls="sl-find-results" aria-describedby="sl-find-help"
+                    placeholder="<?php esc_attr_e( '查找本页设置', 'snowlight' ); ?>" aria-label="<?php esc_attr_e( '查找本页设置', 'snowlight' ); ?>">
+            </label>
+            <span id="sl-find-help" class="screen-reader-text"><?php esc_html_e( '只搜索当前模式下可用的选项。', 'snowlight' ); ?></span>
+            <div id="sl-find-results" hidden></div>
+            <span class="screen-reader-text" role="status"></span>
+        </div>
+        <?php
+        if ( 'home' === $tab ) echo '<p class="description sl-scope">' . esc_html__( '保存时只更新当前模式的选项。切回原模式仍可使用已保存的值。', 'snowlight' ) . '</p>';
+    }
     if('overview'===$tab){
         echo '<p class="description">'.esc_html__('从常用选项开始，所有设置保存至 WordPress 原有数据。','snowlight').'</p><div class="sl-admin-summary">';
         foreach(array(__('主题版本','snowlight')=>$theme->get('Version'),'WordPress'=>get_bloginfo('version'),'PHP'=>PHP_VERSION,__('站点语言','snowlight')=>get_locale()) as $label=>$value)echo '<div class="sl-admin-card"><span>'.esc_html($label).'</span><strong>'.esc_html($value).'</strong></div>';
         echo '</div>';
         snowlight_admin_migration_check();
         echo '<div class="sl-admin-shortcuts">';
-        foreach($tabs as $k=>$details){if(in_array($k,array('overview','performance'),true))continue;echo '<a class="sl-admin-card" href="'.esc_url(snowlight_admin_page_url($k)).'"><span class="dashicons '.esc_attr($details[1]).'" aria-hidden="true"></span><strong>'.esc_html($details[0]).'</strong><span aria-hidden="true">→</span></a>';}
+        foreach($tabs as $k=>$details){if('overview'===$k)continue;echo '<a class="sl-admin-card" href="'.esc_url(snowlight_admin_page_url($k)).'"><span class="dashicons '.esc_attr($details[1]).'" aria-hidden="true"></span><strong>'.esc_html($details[0]).'</strong><span aria-hidden="true">→</span></a>';}
         echo '</div><div class="sl-admin-links"><a class="button" href="'.esc_url(admin_url('customize.php')).'">'.esc_html__('实时自定义','snowlight').'</a><a class="button" href="'.esc_url(home_url('/')).'" target="_blank" rel="noopener">'.esc_html__('查看站点','snowlight').'</a></div>';
     } elseif('ai'===$tab){
         snowlight_ai_admin_render();
@@ -1218,7 +1313,14 @@ function snowlight_admin_render() {
         if('home'===$tab){
             snowlight_admin_render_home_page( $invalid_keys );
         } else {
-            foreach ( snowlight_admin_fields( $tab ) as $key => $spec ) {
+            $sections = snowlight_admin_section_titles( $tab );
+            $items    = snowlight_admin_fields( $tab );
+            if ( 'reading' === $tab ) {
+                $split = array_search( 'snowlight_mobile_island', array_keys( $items ), true );
+                if ( false !== $split ) $items = array_slice( $items, $split ) + array_slice( $items, 0, $split );
+            }
+            foreach ( $items as $key => $spec ) {
+                if ( isset( $sections[ $key ] ) ) echo '<h3 class="sl-admin-group-title">' . esc_html( $sections[ $key ] ) . '</h3>';
                 if ( 'snowlight_use_site_icon_as_logo' === $key ) continue;
                 if ( 'snowlight_passkeys' === $key ) {
                     if ( is_admin() && current_user_can( 'manage_options' ) ) {

@@ -1198,14 +1198,20 @@
     }
 
     & .sl-reading-pill-progress.is-active {
-      max-width: 3.5rem;
-      padding: 0 .45rem;
+      width: 3rem;
+      max-width: 3rem;
+      padding-inline: .2rem;
       margin-inline-start: .25rem;
       opacity: 1;
     }
 
-    & .site-brand--has-logo { overflow: visible; }
-    & .site-brand--has-logo .sl-reading-pill-progress {
+    /* Keep the same space under a disclosure, so dismissing it doesn't move the title. */
+    &:is(.sl-ref-nav-open, :has(.sl-ref-account[open])) .sl-reading-pill-progress {
+      visibility: hidden;
+    }
+
+    & .site-brand--has-logo:not(.sl-show-title) { overflow: visible; }
+    & .site-brand--has-logo:not(.sl-show-title) .sl-reading-pill-progress {
       position: absolute;
       inset-inline-start: calc(50% + 22px);
       top: 50%;
@@ -1548,10 +1554,6 @@
         right: -3px;
       }
 
-      &.sl-away {
-        transform: none;
-        opacity: 1;
-      }
     }
   }
 
@@ -1593,12 +1595,12 @@
   /* Motion preferences */
   @media (prefers-reduced-motion: no-preference) {
     & {
-      transition: transform 200ms cubic-bezier(.22,1,.36,1), opacity 180ms ease;
+      transition: transform 300ms cubic-bezier(.2,.8,.25,1), opacity 260ms ease;
     }
 
     @media (min-width: 960px) {
       & {
-        transition: transform 200ms cubic-bezier(.22,1,.36,1), opacity 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+        transition: transform 300ms cubic-bezier(.2,.8,.25,1), opacity 260ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
       }
     }
 
@@ -1606,15 +1608,8 @@
       & .site-header__inner {
         transition: none;
       }
-      & .site-header__inner::before {
-        transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-      }
-      & .sl-reading-pill-progress {
-        transition: opacity 180ms ease, max-width 200ms cubic-bezier(.22,1,.36,1), padding 200ms cubic-bezier(.22,1,.36,1), margin 200ms cubic-bezier(.22,1,.36,1);
-      }
-      & .site-brand--has-logo .sl-reading-pill-progress {
-        transition: opacity 180ms ease;
-      }
+      & .site-header__inner::before { transition: none; }
+      & .sl-reading-pill-progress { transition: opacity .25s ease; }
     }
 
     &.sl-ref-nav-open {
@@ -1637,6 +1632,16 @@
     ),
     & .sl-submenu-toggle::before {
       transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 180ms cubic-bezier(.22,1,.36,1), opacity 160ms ease, box-shadow 180ms ease;
+    }
+
+    /* Only composite motion on touch. Inherited ink, borders and shadows
+       otherwise repaint the complete stack on every frame of a dismissal. */
+    @media (max-width: 959px) {
+      & :is(.site-nav-toggle, .custom-logo-link, .site-brand:not(.site-brand--has-logo) .site-title a,
+            .sl-ref-account__trigger, .site-menu a, .sl-submenu-toggle,
+            .sl-ref-burger__bar), & .sl-submenu-toggle::before {
+        transition: transform .26s cubic-bezier(.2,.8,.25,1), opacity .25s ease;
+      }
     }
 
     & .site-menu > li > .sub-menu {
@@ -1973,7 +1978,7 @@
 /* Keep the native drawer geometry; animate open and close with short transform/opacity motion. */
 @media (max-width: 959px) and (prefers-reduced-motion: no-preference) {
   .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home .site-nav-checkbox:checked ~ .site-nav {
-    animation: sl-mobile-drawer-in 190ms cubic-bezier(.22,1,.36,1) both;
+    animation: sl-mobile-drawer-in 300ms cubic-bezier(.22,1,.36,1) both;
   }
   .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home.sl-ref-nav-closing:not(.sl-ref-nav-open) .site-nav {
     display: flex;
@@ -1999,7 +2004,7 @@
     overflow: hidden;
     pointer-events: none;
     box-sizing: border-box;
-    animation: sl-mobile-drawer-out 160ms cubic-bezier(.22,1,.36,1) forwards;
+    animation: sl-mobile-drawer-out 260ms cubic-bezier(.22,1,.36,1) forwards;
   }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     body:not(.sl-glass-off) .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home.sl-ref-nav-closing:not(.sl-ref-nav-open) .site-nav {
@@ -2017,7 +2022,7 @@
     }
   }
   html.sl-enhanced .site-header--reference-home .site-menu > li.sl-submenu-open > .sub-menu {
-    animation: sl-mobile-disclosure-in 180ms cubic-bezier(.22,1,.36,1) both;
+    animation: sl-mobile-disclosure-in 270ms cubic-bezier(.22,1,.36,1) both;
   }
   html.sl-enhanced body .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home .site-menu > li.sl-submenu-closing:not(.sl-submenu-open) > .sub-menu {
     display: var(--sl-submenu-close-display, block);
@@ -2028,7 +2033,46 @@
     visibility: visible;
     pointer-events: none;
     transition: none;
-    animation: sl-mobile-submenu-out 160ms cubic-bezier(.22,1,.36,1) both;
+    animation: sl-mobile-submenu-out 250ms cubic-bezier(.22,1,.36,1) both;
+  }
+  @supports (transition-behavior: allow-discrete) and (backdrop-filter: blur(1px)) {
+    html:not([data-sl-island]) body:not(.sl-glass-off) .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home.site-header--reference-inner {
+      & .site-header__inner .site-nav-checkbox:checked ~ .site-nav {
+        transition: opacity .3s ease-out, transform .3s cubic-bezier(.2,.8,.25,1),
+          backdrop-filter 0s .3s, background-color 0s .3s;
+        @starting-style {
+          backdrop-filter: none;
+          background-color: rgb(var(--sl-ref-pill-rgb) / .96);
+        }
+      }
+      /* A long unfolding submenu would re-sample an almost full-screen
+         backdrop on every frame. Keep the compact glass and a legible tint. */
+      & .site-header__inner .site-nav-checkbox:checked ~ .site-nav:has(.sl-submenu-open, .sl-submenu-closing),
+      &.sl-ref-nav-closing:not(.sl-ref-nav-open) .site-header__inner .site-nav {
+        transition: opacity .26s ease, transform .26s ease;
+        backdrop-filter: none;
+        background-color: rgb(var(--sl-ref-pill-rgb) / .96);
+      }
+    }
+  }
+  /* Native transitions reverse from their current value on a fast second tap.
+     Older engines retain the original keyframe path above. */
+  @supports (transition-behavior: allow-discrete) {
+    .site-header.site-header.site-header.site-header.site-header.site-header.site-header--reference-home {
+      & .site-header__inner .site-nav-checkbox:checked ~ .site-nav {
+        animation: none;
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity .3s ease-out, transform .3s cubic-bezier(.2,.8,.25,1);
+        @starting-style { opacity: 0; transform: translateY(-6px); }
+      }
+      &.sl-ref-nav-closing:not(.sl-ref-nav-open) .site-header__inner .site-nav {
+        animation: none;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity .26s ease, transform .26s ease;
+      }
+    }
   }
   @keyframes sl-mobile-drawer-in {
     from { opacity: 0; transform: translateY(-6px); }
@@ -2066,20 +2110,20 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
   @keyframes sl-island-enter {
-    from { opacity: 0; transform: translateY(-4px) scale(.97); }
+    from { opacity: .58; transform: translateY(-1px) scaleX(.96); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
   .site-header--reference-home.sl-island-compact .sl-island-title:not([hidden]) {
-    animation: sl-island-enter 180ms cubic-bezier(.22,1,.36,1) both;
+    animation: sl-island-enter 300ms cubic-bezier(.2,.75,.25,1) both;
   }
   @media (min-width: 960px) {
     .site-header--reference-inner.sl-island-expanding:not(.sl-island-compact) .site-nav {
-      animation: sl-island-enter 180ms cubic-bezier(.22,1,.36,1) both;
+      animation: sl-island-enter 300ms cubic-bezier(.2,.75,.25,1) both;
     }
   }
 }
-/* Native cross-document transitions where supported; ordinary links stay native. */
-@media (prefers-reduced-motion: no-preference) {
+/* Desktop only. Never carry the phone drawer or keyboard into a page snapshot. */
+@media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation: 120ms ease-out both sl-page-out; }
   ::view-transition-new(root) { animation: 180ms ease-out both sl-page-in; }
@@ -2136,12 +2180,6 @@
     &.sl-away:not(.sl-ref-nav-open):not(.sl-ref-nav-closing):not(:has(.site-nav-checkbox:checked)) {
       transform: translateY(calc(-100% - 16px));
       opacity: 0;
-    }
-    @media (min-width: 768px) {
-      &.sl-away:not(.sl-ref-nav-open):not(.sl-ref-nav-closing):not(:has(.site-nav-checkbox:checked)) {
-        transform: none;
-        opacity: 1;
-      }
     }
     &.site-header--reference-inner .site-nav-checkbox:checked ~ .site-nav,
     &.sl-ref-nav-closing:not(.sl-ref-nav-open) .site-nav {
@@ -2570,4 +2608,72 @@
     align-content: stretch !important;
   }
   .site-header--reference-home .site-nav > .site-menu { flex: 0 0 auto; }
+}
+
+/* Only mobile post archives receive this sibling of the header. */
+@media (max-width: 959px) {
+  .sl-list-progress {
+    position: fixed;
+    inset: env(safe-area-inset-top, 0px) 0 auto;
+    z-index: 41;
+    height: 3px;
+    pointer-events: none;
+    color: var(--sl-accent, #3982b0);
+    background: var(--sl-bg, #f4f8fb);
+    opacity: .94;
+  }
+  .admin-bar .sl-list-progress { margin-top: var(--wp-admin--admin-bar--height, 0px); }
+  .sl-list-progress[aria-hidden=true] { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .sl-list-progress, .sl-list-progress span { transition: none !important; }
+  }
+  .sl-list-progress span {
+    display: block;
+    height: 100%;
+    background: currentColor;
+    transform-origin: left;
+  }
+  [dir=rtl] .sl-list-progress span { transform-origin: right; }
+  @media (forced-colors: active) {
+    .sl-list-progress span { forced-color-adjust: none; background: Highlight; }
+  }
+  .site-header--reference-home .site-brand.sl-show-title {
+    overflow: hidden;
+    & :is(.custom-logo-link, .site-title) { display: none !important; }
+    & .sl-reading-pill-progress {
+      position: static;
+      transform: none;
+      flex-shrink: 0;
+    }
+    & .sl-article-name { display: block; min-width: 0; padding-inline: 12px 3px; font: 650 .9375rem/44px var(--sl-font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .sl-article-top {
+      min-width: 44px;
+      min-height: 44px;
+      max-width: 100%;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 999px;
+      font: 650 .9375rem/1.35 var(--sl-font-sans);
+      background: transparent;
+      color: var(--sl-mob-pill-ink);
+      cursor: pointer;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      touch-action: manipulation;
+      &:is(:hover,:active) { background: var(--sl-mob-pill-control-hover); }
+      &:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sl-list-progress { transition: opacity .25s; }
+    .sl-list-progress.sl-remeasure span { transition: transform .36s cubic-bezier(.22,.65,.35,1); }
+    .site-brand.sl-show-title :is(.sl-article-top,.sl-article-name),
+    .site-brand:has(:is(.sl-article-top,.sl-article-name)[hidden]) :is(.site-title,.custom-logo-link) {
+      animation: sl-brand-in .28s ease-out;
+    }
+  }
+}
+@keyframes sl-brand-in {
+  from { opacity: .48; translate: 0 2px; }
 }

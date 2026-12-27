@@ -856,10 +856,12 @@
 			if (trigger) {
 				if (busy) {
 					trigger.setAttribute('aria-busy', 'true');
+					trigger.setAttribute('aria-disabled', 'true');
 					trigger.classList.add('is-loading');
 					trigger.textContent = labels.loading;
 				} else {
 					trigger.removeAttribute('aria-busy');
+					trigger.removeAttribute('aria-disabled');
 					trigger.classList.remove('is-loading');
 					trigger.textContent = labels.idle;
 				}
@@ -1055,6 +1057,7 @@
 							onRestoreAppend();
 						}
 						grid.appendChild(fragment);
+						grid.dispatchEvent(new Event('snowlight:posts-appended'));
 						loadedPageCount += 1;
 						if (!isRestore) {
 							setBusy(false, grid);
@@ -1436,6 +1439,11 @@
 		});
 
 		trigger.addEventListener('click', function (event) {
+			if (isLoading) {
+				event.preventDefault();
+				return;
+			}
+
 			if (
 				event.defaultPrevented ||
 				event.button !== 0 ||
@@ -1464,11 +1472,6 @@
 
 			var targetKey = normalizePageKey(targetUrl);
 			if (failedPageKey && failedPageKey === targetKey) {
-				return;
-			}
-
-			if (isLoading) {
-				event.preventDefault();
 				return;
 			}
 

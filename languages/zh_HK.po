@@ -1,7 +1,7 @@
 # Snowlight theme UI catalog.
 msgid ""
 msgstr ""
-"Project-Id-Version: Snowlight 1.3.8\n"
+"Project-Id-Version: Snowlight 1.4.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-22 00:00+0800\n"
 "PO-Revision-Date: 2026-12-22 00:00+0800\n"
@@ -3891,3 +3891,84 @@ msgstr "無法確認各角色的設定，請在 Wordfence 中查看。"
 
 msgid "这里只显示 Wordfence 的站点设置，不代表具体账号已绑定或可用。"
 msgstr "這裡只顯示 Wordfence 的網站設定，無法判斷個別帳戶是否已設定或可使用通行密鑰。"
+
+msgid "查找本页设置"
+msgstr "搜尋本頁設定"
+
+msgid "没有匹配的设置，请换个关键词。"
+msgstr "找不到相符的設定，請試用其他關鍵字。"
+
+msgid "只搜索当前模式下可用的选项。"
+msgstr "只搜尋目前模式下可用的選項。"
+
+msgid "布局示意"
+msgstr "佈局示意圖"
+
+msgid "外部图片仅在前台加载。"
+msgstr "外部圖片只會在網站前台載入。"
+
+msgid "文章与目录"
+msgstr "文章與目錄"
+
+msgid "阅读量与统计"
+msgstr "閱讀量與統計"
+
+msgid "评论信息"
+msgstr "留言資料"
+
+msgid "菜单和头像"
+msgstr "選單與頭像"
+
+msgid "页脚"
+msgstr "頁尾"
+
+msgid "尚未保存"
+msgstr "尚未儲存"
+
+msgid "正在保存…"
+msgstr "正在儲存…"
+
+msgid "检查此项"
+msgstr "檢查此項設定"
+
+msgid "沿用封面"
+msgstr "沿用封面"
+
+msgid "当前布局不支持跟随，暂用纯色。切回电影感全幅图即可恢复。"
+msgstr "目前的佈局不支援沿用封面，暫時使用純色背景。切回「電影感全幅圖」即可恢復。"
+
+msgid "选择图片或使用文章配图。切换来源会保留已保存的图片。"
+msgstr "選擇圖片或使用文章的特色圖片。切換來源時會保留已儲存的圖片。"
+
+msgid "保存时只更新当前模式的选项。切回原模式仍可使用已保存的值。"
+msgstr "儲存時只會更新目前模式的選項。切回原有模式後，仍可使用之前儲存的值。"
+
+msgid "选择分组"
+msgstr "選擇群組"
+
+msgid "移动端阅读岛"
+msgstr "流動版閱讀島"
+
+msgid "经典横栏"
+msgstr "經典橫欄"
+
+msgid "折叠胶囊"
+msgstr "摺疊膠囊"
+
+msgid "分离浮岛"
+msgstr "分離浮島"
+
+msgid "下滑时点标题回顶，上滑时点站点标识回首页。"
+msgstr "向下捲動時，輕觸標題可返回頁頂。向上捲動時，輕觸網站標誌可返回主頁。"
+
+msgid "下滑显示标题，上滑恢复站点标识。用右下角按钮回顶。"
+msgstr "向下捲動會顯示標題，向上捲動會再次顯示網站標誌。輕觸右下角的按鈕可返回頁頂。"
+
+msgid "左侧保留站点标识，右侧展开菜单。"
+msgstr "網站標誌保留在左側，選單可從右側展開。"
+
+msgid "浏览列表时，下滑收起导航并显示进度条，上滑展开。阅读正文时，导航和阅读百分比保持可见。"
+msgstr "瀏覽文章清單時，向下捲動會收起導覽列並顯示進度列，向上捲動即可展開。閱讀文章時，導覽列和閱讀進度百分比會一直顯示。"
+
+msgid "文章列表滚动进度"
+msgstr "文章清單捲動進度"

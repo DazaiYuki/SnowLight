@@ -43,6 +43,11 @@
   const tools = document.querySelector('.sl-tools');
   const header = document.querySelector('.site-header');
   const narrow = matchMedia('(max-width: 959px)');
+  const list = document.querySelector('.post-grid[data-sl-list-progress]');
+  const capsule = root.dataset.slIsland === 'capsule';
+  const articleTitle = (!root.dataset.slIsland || capsule) && document.body.classList.contains('single-post')
+    ? document.querySelector('article.entry h1.entry-title')?.textContent.trim() : '';
+  const brand = articleTitle && header?.querySelector('.site-brand');
   let closeAppearancePanel = null;
   let closeHeaderOverlays = null;
   const toolsTopBtn = tools ? tools.querySelector('.sl-tools__top') : null;
@@ -303,7 +308,7 @@
       document.addEventListener('focusin', event => guardFocus(event.target));
       function syncTopVisibility() {
         topRaf = 0;
-        const show = window.scrollY > topThreshold;
+        const show = !(brand && !capsule && narrow.matches) && window.scrollY > topThreshold;
         if (show === topVisible) return;
         topVisible = show;
         if (!show && (document.activeElement === topBtn || topBtn.contains(document.activeElement))) {
@@ -345,33 +350,143 @@
   let anchor = window.scrollY;
   let pending = false;
   let syncReadingProgress = null;
-  let onReadingChapterChange = null;
-  let hideReadingProgress = null;
-  function reveal() {
+  // Mobile listing progress ends at the last loaded card, excluding pagination and footer.
+  let track, fill, observer, range = 0, dirtyRange = true;
+  let titleNode, showingTitle = false, pivot = window.scrollY;
+  let brandPress = null;
+  function measureList() {
+    dirtyRange = true;
+    queue();
+  }
+  function updateList(y) {
+    if (!track) return;
+    if (dirtyRange) {
+      const end = list.getBoundingClientRect().bottom + window.scrollY - root.clientHeight;
+      track.classList.toggle('sl-remeasure', range > 0 && Math.abs(end - range) > 1);
+      range = Math.max(0, end);
+      dirtyRange = false;
+    }
+    const ratio = range ? Math.min(1, y / range) : 1;
+    fill.style.transform = 'scaleX(' + ratio + ')';
+    const pct = String(Math.round(ratio * 100));
+    if (track.getAttribute('aria-valuenow') !== pct) track.setAttribute('aria-valuenow', pct);
+  }
+  function syncListing() {
+    if (!narrow.matches) {
+      observer?.disconnect();
+      track?.remove();
+      track = fill = null;
+      range = 0;
+      window.removeEventListener('resize', measureList);
+      list.removeEventListener('snowlight:posts-appended', measureList);
+      document.removeEventListener('load', measureList, true);
+      reveal();
+      return;
+    }
+    if (track) return;
+    track = document.createElement('div');
+    track.className = 'sl-list-progress';
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', list.dataset.slListProgress);
+    track.setAttribute('aria-hidden', 'true');
+    fill = document.createElement('span');
+    track.append(fill);
+    header.after(track);
+    if ('ResizeObserver' in window) {
+      observer = new ResizeObserver(measureList);
+      observer.observe(list);
+      observer.observe(document.body);
+    } else {
+      document.addEventListener('load', measureList, true);
+    }
+    window.addEventListener('resize', measureList, {passive:true});
+    list.addEventListener('snowlight:posts-appended', measureList);
+    fill.addEventListener('transitionend', () => track?.classList.remove('sl-remeasure'));
+    measureList();
+  }
+  function reveal(position) {
     const wasAway = header.classList.contains('sl-away');
-    if (wasAway) header.classList.remove('sl-away');
-    anchor = window.scrollY;
-    if (wasAway) syncReadingProgress?.(false, false);
+    if (wasAway) {
+      header.classList.remove('sl-away');
+      track?.setAttribute('aria-hidden', 'true');
+    }
+    anchor = typeof position === 'number' ? position : window.scrollY;
+    if (wasAway) syncReadingProgress?.();
+  }
+  function swapBrand(next) {
+    if (next === showingTitle) return;
+    const restore = brand.contains(document.activeElement);
+    if (restore && capsule && next) return;
+    if (brandPress) brandPress.stale = true;
+    showingTitle = next;
+    brand.classList.toggle('sl-show-title', next);
+    titleNode.hidden = !next;
+    if (restore) {
+      const home = brand.querySelector('.custom-logo-link, .site-title a');
+      (next ? titleNode : home)?.focus({preventScroll:true});
+    }
+  }
+  function syncBrand() {
+    pivot = window.scrollY;
+    if (!narrow.matches) {
+      swapBrand(false);
+      titleNode?.remove();
+      titleNode = null;
+      return;
+    }
+    if (titleNode) return;
+    titleNode = document.createElement(capsule ? 'span' : 'button');
+    titleNode.className = capsule ? 'sl-article-name' : 'sl-article-top';
+    titleNode.hidden = true;
+    titleNode.textContent = articleTitle;
+    if (!capsule) {
+      titleNode.type = 'button';
+      const label = toolsTopBtn?.getAttribute('aria-label');
+      if (label) titleNode.setAttribute('aria-label', articleTitle + ' — ' + label);
+      titleNode.addEventListener('click', () => {
+        closeHeaderOverlays?.();
+        closeAppearancePanel?.();
+        quickScrollTo(0);
+      });
+    }
+    brand.prepend(titleNode);
   }
   function update() {
     pending = false;
-    const y = Math.max(0, window.scrollY);
+    // Ignore rubber-band overscroll at either end when detecting direction.
+    const y = Math.max(0, titleNode || track ? Math.min(window.scrollY, root.scrollHeight - root.clientHeight) : window.scrollY);
     const raised = y > 12;
     if (header.classList.contains('sl-raised') !== raised) {
       header.classList.toggle('sl-raised', raised);
     }
-    if (!narrow.matches || y < 96 || quickScrollActive || header.querySelector(':focus-visible') ||
-        (header.dataset.slReadingFocusHandoff === '1' && document.activeElement === header.querySelector('.site-nav-checkbox')) ||
-        header.querySelector('input[type=checkbox]:checked, details[open], [aria-expanded="true"]')) {
-      reveal();
-    } else if (Math.abs(y - anchor) >= 12) {
-      const away = y > anchor;
-      if (header.classList.contains('sl-away') !== away) {
-        header.classList.toggle('sl-away', away);
+    if (narrow.matches && (track || titleNode)) {
+      const busy = quickScrollActive || header.classList.contains('sl-ref-nav-closing') ||
+        header.querySelector('input[type=checkbox]:checked, details[open], [aria-expanded="true"]') ||
+        document.activeElement?.matches('input:not([type=checkbox]), textarea, [contenteditable=true]');
+      if (titleNode) {
+        // Compare with the last turning point, not the previous frame. Ignore small reversals.
+        if (y <= 12) swapBrand(false);
+        else if (!busy && (showingTitle ? pivot - y : y - pivot) >= 24) {
+          swapBrand(!showingTitle);
+          pivot = y;
+        }
+        pivot = busy || y <= 12 ? y : (showingTitle ? Math.max(y, pivot) : Math.min(y, pivot));
+      } else {
+        updateList(y);
+        if (busy || y < 96 || header.querySelector(':focus-visible') ||
+            (header.dataset.slReadingFocusHandoff === '1' && document.activeElement === navToggle)) {
+          reveal();
+        } else if (Math.abs(y - anchor) >= 12) {
+          const away = y > anchor;
+          if (header.classList.contains('sl-away') !== away) {
+            header.classList.toggle('sl-away', away);
+            track.setAttribute('aria-hidden', String(!away));
+          }
+          anchor = y;
+        }
       }
-      anchor = y;
-    }
-    syncReadingProgress?.(true, false);
+    } else reveal();
+    syncReadingProgress?.();
   }
   function queue() {
     if (!pending) {
@@ -441,6 +556,7 @@
     }
   }
   function scheduleSync(entry) {
+    if (!desktopMenu.matches) return;
     pendingSync.add(entry);
     if (!syncFrame) syncFrame = requestAnimationFrame(flushSync);
   }
@@ -481,7 +597,7 @@
       if (e.target !== submenu || e.animationName !== 'sl-mobile-submenu-out') return;
       cancelSubmenuClose(entry);
     };
-    const timer = window.setTimeout(() => cancelSubmenuClose(entry), 260);
+    const timer = window.setTimeout(() => cancelSubmenuClose(entry), 350);
     submenuCloseState.set(entry, {onEnd, timer});
     submenu.addEventListener('animationend', onEnd);
     submenu.addEventListener('animationcancel', onEnd);
@@ -522,7 +638,7 @@
     }
     navVvOffsetApplied = 0;
     if (lastNavMaxH) {
-      header.style.removeProperty('--sl-nav-max-h');
+      siteNav.style.removeProperty('--sl-nav-max-h');
       lastNavMaxH = '';
     }
     if (lastHeaderMaxH) {
@@ -537,7 +653,7 @@
       header.style.removeProperty('--sl-nav-safe-bottom');
       lastNavSafeBottom = '';
     }
-    header.classList.remove('sl-ref-vv-shifted');
+    if (header.classList.contains('sl-ref-vv-shifted')) header.classList.remove('sl-ref-vv-shifted');
   }
   function syncNavViewport() {
     navViewportRaf = 0;
@@ -555,6 +671,13 @@
     const vvOffsetTop = vv ? Math.max(0, vv.offsetTop) : 0;
     if (!Number.isFinite(vvHeight) || vvHeight <= 0) return;
 
+    // CSS already bounds a full-height viewport. Measure only when the
+    // keyboard, a pan or the admin bar changes the available rectangle.
+    if (vv && !vvOffsetTop && Math.abs(vvHeight - window.innerHeight) < 2 &&
+        !document.body.classList.contains('admin-bar') && CSS.supports('height: 100dvh')) {
+      clearNavViewportVars();
+      return;
+    }
     const headerRect = header.getBoundingClientRect();
     // Measure the drawer in layout coordinates, without the opening
     // animation's translateY. The pill is its positioned parent.
@@ -594,7 +717,7 @@
       const nextNavMaxH = navAvailable + 'px';
       if (nextNavMaxH !== lastNavMaxH) {
         lastNavMaxH = nextNavMaxH;
-        header.style.setProperty('--sl-nav-max-h', nextNavMaxH);
+        siteNav.style.setProperty('--sl-nav-max-h', nextNavMaxH);
       }
     } else {
       const headerAvailable = Math.max(88, Math.floor(vvHeight - Math.max(0, effectiveHeaderTopInVV)));
@@ -609,13 +732,13 @@
     if (!navViewportBound || navViewportRaf) return;
     navViewportRaf = requestAnimationFrame(syncNavViewport);
   }
-  function bindNavViewport() {
+  function bindNavViewport(position) {
     if (navViewportBound) {
       scheduleNavViewport();
       return;
     }
     cancelQuickScroll();
-    navReturnY = window.scrollY;
+    navReturnY = position;
     root.classList.add('sl-menu-open');
     if (tools) tools.inert = true;
     navViewportBound = true;
@@ -647,6 +770,7 @@
     if (navCloseState) {
       window.clearTimeout(navCloseState.timer);
       if (siteNav) {
+        siteNav.removeEventListener('transitionend', navCloseState.onEnd);
         siteNav.removeEventListener('animationend', navCloseState.onEnd);
         siteNav.removeEventListener('animationcancel', navCloseState.onEnd);
       }
@@ -659,11 +783,12 @@
     if (!siteNav || desktopMenu.matches || submenuReducedMotionMQ?.matches) return;
     header.classList.add('sl-ref-nav-closing');
     const onEnd = e => {
-      if (e.target !== siteNav || e.animationName !== 'sl-mobile-drawer-out') return;
+      if (e.target !== siteNav || (e.animationName !== 'sl-mobile-drawer-out' && e.propertyName !== 'opacity')) return;
       cancelNavClose();
     };
-    const timer = window.setTimeout(cancelNavClose, 220);
+    const timer = window.setTimeout(cancelNavClose, 360);
     navCloseState = {onEnd, timer};
+    siteNav.addEventListener('transitionend', onEnd);
     siteNav.addEventListener('animationend', onEnd);
     siteNav.addEventListener('animationcancel', onEnd);
   }
@@ -699,9 +824,11 @@
     const {item, submenu, toggle} = entry;
     if (!desktopMenu.matches) {
       if (isRefHome) {
-        toggle.hidden = false;
+        if (toggle.hidden) toggle.hidden = false;
         const open = Boolean(navToggle?.checked && item.classList.contains('sl-submenu-open'));
         const wasOpen = mobileSubmenuOpen.has(entry);
+        if (!open && !wasOpen && toggle.getAttribute('aria-expanded') === 'false' &&
+            submenu.inert && !submenuCloseState.has(entry)) return;
         if (!open) item.classList.remove('sl-submenu-open');
         toggle.setAttribute('aria-expanded', String(open));
         if (open) {
@@ -757,6 +884,7 @@
   function syncRefNavState() {
     if (!isRefHome) return;
     const navOpen = Boolean(!desktopMenu.matches && navToggle?.checked);
+    const position = navOpen ? window.scrollY : 0;
     const navHidden = Boolean(navToggle && !desktopMenu.matches && !navOpen);
     const shouldAnimateClose = wasRefNavOpen && !navOpen && !desktopMenu.matches;
     wasRefNavOpen = navOpen;
@@ -793,9 +921,8 @@
       }
     }
     if (navOpen) {
-      hideReadingProgress?.();
-      reveal();
-      bindNavViewport();
+      reveal(position);
+      bindNavViewport(position);
     } else {
       unbindNavViewport();
     }
@@ -835,7 +962,7 @@
     const active = document.activeElement instanceof Element
       ? document.activeElement.closest('.site-menu > li.menu-item-has-children')
       : null;
-    const entry = menuEntries.find(e => e.item === active) ||
+    const entry = menuEntries.find(e => e.item === active && isSubmenuVisible(e, false)) ||
       menuEntries.find(e => isSubmenuVisible(e, false));
     if (entry) {
       e.preventDefault();
@@ -994,7 +1121,6 @@
           syncRefNavState();
         }
         closeOtherMenus(null);
-        hideReadingProgress?.();
         reveal();
       }
     });
@@ -1048,6 +1174,39 @@
       syncRefNavState();
     });
   }
+  if (list) {
+    syncListing();
+    narrow.addEventListener('change', syncListing);
+    window.addEventListener('pageshow', measureList);
+    window.addEventListener('hashchange', reveal);
+  }
+  if (brand) {
+    syncBrand();
+    narrow.addEventListener('change', syncBrand);
+    window.addEventListener('pageshow', e => {
+      if (!titleNode) return;
+      pivot = Math.max(0, window.scrollY);
+      if (!e.persisted && pivot > 24) swapBrand(true);
+      if (pivot <= 12) swapBrand(false);
+    });
+    // A single gesture must never inherit the other control's action. This
+    // includes delayed compatibility clicks after a touch scroll or reversal.
+    brand.addEventListener('pointerdown', e => {
+      brandPress = titleNode && e.isPrimary ? { target: e.target.closest('a,button'), stale: false } : null;
+    }, {capture:true, passive:true});
+    brand.addEventListener('click', e => {
+      const press = brandPress;
+      brandPress = null;
+      if (!titleNode || !e.detail || !press) return;
+      if (press.stale || press.target !== e.target.closest('a,button')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+    brand.addEventListener('keydown', e => {
+      if (titleNode && e.key === 'Enter' && e.repeat) e.preventDefault();
+    });
+  }
   header.addEventListener('focusin', reveal);
   window.addEventListener('scroll', queue, {passive:true});
   window.addEventListener('resize', queue);
@@ -1061,39 +1220,10 @@
   if (readingArticle && readingBrand) {
     const progressChip = document.createElement('span');
     progressChip.className = 'sl-reading-pill-progress';
-    progressChip.setAttribute('aria-hidden', 'true');
     readingBrand.append(progressChip);
-
-    const phoneMQ = narrow;
     let rangeStartY = 0;
-    let rangeEndY = 1;
-    let rangeValid = false;
+    let rangeEndY = 0;
     let lastPct = -1;
-    let shownPct = -1;
-    let pendingReveal = false;
-    let hasScrolled = false;
-    let initialScrollY = window.scrollY;
-    let hideTimer = 0;
-
-    const clearHideTimer = () => {
-      if (hideTimer) {
-        clearTimeout(hideTimer);
-        hideTimer = 0;
-      }
-    };
-
-    hideReadingProgress = () => {
-      clearHideTimer();
-      progressChip.classList.remove('is-active');
-    };
-
-    const scheduleHide = () => {
-      clearHideTimer();
-      hideTimer = window.setTimeout(() => {
-        hideTimer = 0;
-        progressChip.classList.remove('is-active');
-      }, 1800);
-    };
 
     const measureReadingRange = () => {
       const rect = readingArticle.getBoundingClientRect();
@@ -1101,94 +1231,35 @@
       const height = rect.height;
       const viewH = window.innerHeight || 1;
       if (!Number.isFinite(height) || height <= Math.max(240, viewH * 0.65)) {
-        rangeValid = false;
-        hideReadingProgress();
+        rangeEndY = 0;
         return;
       }
       rangeStartY = Math.max(0, top - Math.round(viewH * 0.2));
       rangeEndY = Math.max(rangeStartY + 1, top + height - Math.round(viewH * 0.8));
-      rangeValid = true;
     };
 
-    const computeReadingPct = () => {
-      if (!rangeValid) return -1;
-      const y = Math.max(0, window.scrollY);
-      const ratio = (y - rangeStartY) / (rangeEndY - rangeStartY);
-      return Math.max(0, Math.min(100, Math.round(ratio * 100)));
-    };
-
-    syncReadingProgress = (fromScroll, forceChapter) => {
-      if (!narrow.matches || !rangeValid) {
-        pendingReveal = false;
-        hideReadingProgress();
-        return;
-      }
-      if (navToggle?.checked || accountDetails?.open || header.classList.contains('sl-ref-nav-open')) {
-        hideReadingProgress();
-        return;
-      }
-      const y = Math.max(0, window.scrollY);
-      if (fromScroll && !hasScrolled && (y >= 48 || Math.abs(y - initialScrollY) >= 16)) {
-        hasScrolled = true;
-      }
-      const pct = computeReadingPct();
-      if (pct < 0) {
-        hideReadingProgress();
-        return;
-      }
-      const pctChanged = pct !== lastPct;
-      if (pctChanged) {
-        lastPct = pct;
-        progressChip.textContent = pct + '%';
-      }
-      if (!forceChapter && (!hasScrolled || pct <= 0)) {
-        if (!progressChip.classList.contains('is-active')) pendingReveal = false;
-        return;
-      }
-      const shouldShow = forceChapter || pendingReveal || (fromScroll && pctChanged && pct !== shownPct);
-      if (!shouldShow) return;
-      if (header.classList.contains('sl-away') && phoneMQ.matches) {
-        pendingReveal = true;
-        clearHideTimer();
-        progressChip.classList.remove('is-active');
-        return;
-      }
-      if (pct <= 0 && !forceChapter) return;
-      pendingReveal = false;
-      shownPct = pct;
-      progressChip.textContent = pct + '%';
-      progressChip.classList.add('is-active');
-      scheduleHide();
-    };
-
-    onReadingChapterChange = () => {
-      syncReadingProgress(false, true);
+    // Keep the percentage in the reading flow, including a pause or a reversal.
+    // Avoid per-scroll timers, live announcements and duplicate text mutations.
+    syncReadingProgress = () => {
+      const fraction = narrow.matches && rangeEndY
+        ? (window.scrollY - rangeStartY) / (rangeEndY - rangeStartY) : 0;
+      const pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+      if (pct === lastPct) return;
+      if ((lastPct > 0) !== (pct > 0)) progressChip.classList.toggle('is-active', pct > 0);
+      progressChip.textContent = pct ? pct + '%' : '';
+      lastPct = pct;
     };
 
     const remeasureReading = () => {
       measureReadingRange();
-      syncReadingProgress(false, false);
+      syncReadingProgress();
     };
-
-    measureReadingRange();
+    remeasureReading();
     window.addEventListener('resize', remeasureReading, { passive: true });
     window.addEventListener('load', remeasureReading, { once: true });
-    window.addEventListener('pageshow', () => {
-      initialScrollY = window.scrollY;
-      remeasureReading();
-    });
-    window.addEventListener('pagehide', clearHideTimer);
+    window.addEventListener('pageshow', remeasureReading);
     if ('ResizeObserver' in window) new ResizeObserver(remeasureReading).observe(readingArticle);
-    if (typeof narrow.addEventListener === 'function') {
-      narrow.addEventListener('change', () => {
-        if (!narrow.matches) {
-          pendingReveal = false;
-          hideReadingProgress();
-        } else {
-          remeasureReading();
-        }
-      });
-    }
+    narrow.addEventListener('change', remeasureReading);
   }
 
   update();
@@ -1549,7 +1620,7 @@
         if (activeTocIndex >= 0) {
           tocLinks[activeTocIndex]?.setAttribute('aria-current', 'location');
           clonedTocLinks?.[activeTocIndex]?.setAttribute('aria-current', 'location');
-          if (hadActive) onReadingChapterChange?.();
+          if (hadActive) syncReadingProgress?.();
           railCurrentPending = true;
           if (desktopToc.matches) queueRailPosition();
         }
@@ -2155,7 +2226,7 @@
       if (e.target !== nav || e.animationName !== 'sl-island-enter') return;
       clearIslandExpand();
     };
-    const timer = window.setTimeout(clearIslandExpand, 240);
+    const timer = window.setTimeout(clearIslandExpand, 390);
     islandExpandState = { onEnd, timer };
     nav.addEventListener('animationend', onEnd);
     nav.addEventListener('animationcancel', onEnd);
@@ -2303,7 +2374,9 @@
 
   // Pointer hover on centered capsule (mouse/pen only, never touch): expand and stay expanded
   // until pointer leaves or user subsequently scrolls. Do not hide a focused title button.
+  let leaveIsland;
   inner.addEventListener('pointerenter', e => {
+    window.clearTimeout(leaveIsland);
     if (!desktopMQ.matches) return;
     if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
     if (hasFocusOnTitle()) return;
@@ -2316,11 +2389,15 @@
 
   inner.addEventListener('pointerleave', () => {
     if (!pointerHovered) return;
-    pointerHovered = false;
-    if (desktopMQ.matches && window.scrollY > 180 && !isPinned && !hasOpenControl() && !hasFocusInBrandOrNav()) {
-      setCompact(true);
-      lastY = Math.max(0, window.scrollY);
-    }
+    // Bridge the small gap to an open submenu and ignore quick reversals.
+    leaveIsland = window.setTimeout(() => {
+      if (!pointerHovered || inner.matches(':hover')) return;
+      pointerHovered = false;
+      if (desktopMQ.matches && window.scrollY > 180 && !isPinned && !hasOpenControl() && !hasFocusInBrandOrNav()) {
+        setCompact(true);
+        lastY = Math.max(0, window.scrollY);
+      }
+    }, reducedMotionMQ.matches ? 0 : 90);
   });
 
   // Clicking or pressing Enter/Space on the compact title button expands, pins,
